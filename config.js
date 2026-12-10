@@ -1,0 +1,1 @@
+window.POKOLLECTOR={supabaseURL:"https://qciqloakrskaqnxuokgy.supabase.co",shareFunction:"dynamic-worker"};

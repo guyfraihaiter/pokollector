@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#121826">
+<title>Pokollector binder</title>
+<meta name="description" content="A Pokémon card collection, shared from Pokollector.">
+<script src="/pokollector/config.js"></script>
+<style>
+:root{--bg-top:#1D2638;--bg:#121826;--card:rgba(255,255,255,0.08);--chip:rgba(255,255,255,0.1);--muted:rgba(255,255,255,0.7);--accent:#86B8E8;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root{--bg-top:#141A26;--bg:#0B0D12}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:#fff;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:linear-gradient(180deg,var(--bg-top),var(--bg) 420px) no-repeat,var(--bg)}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97);filter:brightness(.94);transition:transform .1s ease-out,filter .1s ease-out}
+.app{max-width:440px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:110px}
+.top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 20px) 18px 0}
+.avatar{width:40px;height:40px;border-radius:20px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(238,129,48,.45),rgba(238,129,48,.14));overflow:hidden}
+.avatar img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated}
+.title{font-size:18px;font-weight:800}
+.meta{font-size:12px;opacity:.7}
+.search{margin:14px 16px 0;height:42px;border-radius:21px;display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--card);color:rgba(255,255,255,.55)}
+.search input{flex:1;border:0;background:transparent;color:#fff;font:15px -apple-system,system-ui,sans-serif;outline:none;min-width:0}
+.search input::placeholder{color:rgba(255,255,255,.55)}
+.chips{display:flex;gap:6px;padding:12px 16px 0;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{height:30px;padding:0 12px;border-radius:15px;border:0;display:inline-flex;align-items:center;font-size:13px;font-weight:600;white-space:nowrap;background:var(--chip);color:#fff;cursor:pointer}
+.chip[aria-pressed="true"]{background:#fff;color:#1D2638}
+.shelf{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 16px;padding:18px 18px 0}
+.cover{position:relative;border:0;padding:0;cursor:pointer;text-align:left;border-radius:6px 14px 14px 6px;overflow:hidden;height:214px;color:#fff;box-shadow:0 12px 26px rgba(0,0,0,.35)}
+.cover .spine{position:absolute;left:0;top:0;bottom:0;width:10px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0))}
+.cover .logo{position:absolute;left:14px;right:10px;top:34px;height:70px;display:flex;align-items:center;justify-content:center}
+.cover .logo img{max-width:100%;max-height:70px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+.cover .logo b{font-size:20px;text-align:center}
+.cover .foot{position:absolute;left:18px;right:12px;bottom:16px}
+.cover .name{display:block;font-size:14px;font-weight:700;line-height:1.2}
+.bar{display:flex;align-items:center;gap:6px;margin-top:6px}
+.bar span:first-child{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;height:100%;background:#fff}
+.bar span:last-child{font-size:11px;font-weight:700}
+.note{text-align:center;font-size:12px;opacity:.6;margin-top:18px;padding:0 24px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;padding:18px 16px 0}
+.slot{position:relative;border-radius:6px;overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.35);background:rgba(255,255,255,.06)}
+.slot img{width:100%;aspect-ratio:63/88;object-fit:cover;display:block}
+.slot::after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.28),rgba(255,255,255,0) 30%,rgba(255,255,255,0) 72%,rgba(255,255,255,.1))}
+.slot .qty{position:absolute;right:4px;top:4px;z-index:1;font-size:11px;font-weight:800;padding:2px 6px;border-radius:9px;background:rgba(0,0,0,.6)}
+.missing{aspect-ratio:63/88;border-radius:6px;border:1.5px dashed rgba(255,255,255,.45);background:rgba(255,255,255,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:rgba(255,255,255,.85);text-align:center;padding:4px}
+.missing b{font-size:13px}.missing span{font-size:11px;line-height:1.15;opacity:.8}
+.caption{font-size:11px;opacity:.75;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Book */
+.book-view{position:fixed;inset:0;overflow:hidden;z-index:10}
+.book-view .glow{position:absolute;left:-80px;top:40px;width:600px;filter:blur(44px);opacity:.4;pointer-events:none}
+.book-top{position:relative;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 14px) 14px 0;max-width:440px;margin:0 auto}
+.back{height:36px;padding:0 12px 0 6px;border-radius:18px;border:0;cursor:pointer;display:flex;align-items:center;gap:2px;font-weight:600;font-size:14px;background:rgba(255,255,255,.14)}
+.book-top .bt{flex:1;text-align:center;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-top .pl{width:92px;text-align:right;font-size:12px;opacity:.8}
+.stage{position:relative;margin:22px auto 0;perspective:1800px;perspective-origin:0% 50%}
+.leaf{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:left center;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.3,.1,.2,1)}
+.face{position:absolute;inset:0;border-radius:6px 16px 16px 6px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face.backside{transform:rotateY(180deg);box-shadow:inset -10px 0 20px rgba(0,0,0,.25)}
+.face .sheen{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0) 9%,rgba(0,0,0,0) 92%,rgba(255,255,255,.08))}
+.face .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0));opacity:0;transition:opacity .85s ease}
+.page{position:absolute;inset:0;padding:5% 4.3% 4% 6.5%}
+.page .grid{padding:0;gap:2.7% 2.4%}
+.page .foot{position:absolute;left:6.5%;right:4.3%;bottom:2.2%;display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.75)}
+.cv{position:absolute;inset:0;text-align:center}
+.cv .dash{position:absolute;inset:12px 12px 12px 22px;border-radius:4px 12px 12px 4px;border:1.5px dashed rgba(255,255,255,.3)}
+.cv .spine{position:absolute;left:0;top:0;bottom:0;width:14px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,.05))}
+.cv .lg{position:absolute;left:0;right:0;top:21%;display:flex;justify-content:center}
+.cv .lg img{max-width:67%;max-height:120px;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+.cv .nm{position:absolute;left:0;right:0;top:50%}
+.cv .nm div:first-child{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.cv .nm div:last-child{font-size:13px;opacity:.8;margin-top:2px}
+.cv .pr{position:absolute;left:0;right:0;top:63%;display:flex;justify-content:center;align-items:center;gap:12px;text-align:left}
+.cv .open{position:absolute;left:0;right:0;bottom:26px;font-size:13px;font-weight:600;opacity:.85}
+.tap{position:absolute;top:0;bottom:0;border:0;background:transparent;cursor:pointer;z-index:20}
+.strip{display:flex;align-items:center;gap:10px;padding:0 14px;max-width:440px;margin:12px auto 0;position:relative;z-index:21}
+.round{width:44px;height:44px;border-radius:22px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;background:rgba(255,255,255,.14)}
+.round[disabled]{opacity:.35}
+.thumbs{flex:1;display:flex;gap:10px;overflow-x:auto;padding:6px 4px;scrollbar-width:none}
+.thumbs::-webkit-scrollbar{display:none}
+.thumb{flex:none;width:54px;height:76px;border:0;padding:0;cursor:pointer;border-radius:4px 8px 8px 4px;box-shadow:0 6px 14px rgba(0,0,0,.35);outline-offset:3px;display:flex;align-items:center;justify-content:center}
+.thumb img{max-width:44px;max-height:30px;object-fit:contain}
+.thumb b{font-size:9px;padding:2px}
+.promo{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 18px);max-width:416px;margin:0 auto;z-index:30;height:54px;border-radius:18px;display:flex;align-items:center;gap:12px;padding:0 14px;background:rgba(36,41,56,.94);color:#F1F3F8;border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.promo .ic{width:32px;height:32px;border-radius:9px;background:linear-gradient(160deg,#2A75BB,#1C4E86);flex:none}
+.promo .tx{flex:1}.promo .tx div:first-child{font-size:14px;font-weight:700}.promo .tx div:last-child{font-size:12px;color:#A7AFBD}
+.promo .pill{height:32px;padding:0 14px;border-radius:16px;display:flex;align-items:center;font-size:13px;font-weight:700;color:#86B8E8;background:rgba(42,117,187,.24)}
+.empty{padding:120px 32px;text-align:center}
+.empty h1{font-size:20px;margin:0 0 8px}.empty p{opacity:.7;margin:0;font-size:15px}
+@media (prefers-reduced-motion: reduce){.leaf{transition-duration:.01ms}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="empty"><p>Opening the binder…</p></div></div>
+<div class="promo" role="complementary"><span class="ic" aria-hidden="true"></span><div class="tx"><div>Track your own cards</div><div>Get Pokollector</div></div><span class="pill">Soon</span></div>
+<script>
+(function () {
+  "use strict";
+  var GRADS = [["#E07A5F","#A8434F","#4A1F33"],["#D9822B","#7A2E1F","#2A1414"],["#8E6BBF","#4B2E7A","#1E1433"],["#3BA7B5","#1E5A7A","#10233A"],
+               ["#E8C25A","#A87A1F","#3A2A10"],["#E3BE8F","#8A6A4A","#2A2018"],["#C9A0E8","#7A5AB0","#2A1A40"],["#9BB7D4","#4A6A94","#1A2640"]];
+  var PER_PAGE = 9;
+  var app = document.getElementById("app");
+  var data = null, sets = [], filter = "all", query = "";
+  var book = null; // { set, page, leaves }
+
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    for (var k in attrs || {}) {
+      if (k === "style") n.style.cssText = attrs[k];
+      else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+      else if (k === "text") n.textContent = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function icon(path) {
+    var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("width", "20"); s.setAttribute("height", "20"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
+    s.innerHTML = '<path d="' + path + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+    return s;
+  }
+  function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+  function grad(set) { return set.grad || GRADS[hash(set.id) % GRADS.length]; }
+  function radial(g) { return "radial-gradient(ellipse 90% 60% at 50% 35%, " + g[0] + ", " + g[1] + " 60%, " + g[2] + ")"; }
+  function usd(v) { return "$" + Math.round(v).toLocaleString("en-US"); }
+  function plural(n, w) { return n.toLocaleString("en-US") + " " + w + (n === 1 ? "" : "s"); }
+  function num(s) { var m = String(s || "").match(/\d+/); return m ? String(parseInt(m[0], 10)) + String(s).replace(/^\D*\d+/, "") : String(s); }
+  function ago(iso) {
+    var d = (Date.now() - new Date(iso).getTime()) / 864e5;
+    return d < 1 ? "updated today" : d < 2 ? "updated yesterday" : "updated " + Math.floor(d) + " days ago";
+  }
+  function possessive(name) { return name + (/s$/i.test(name) ? "’" : "’s"); }
+
+  // ---------- Load ----------
+  var id = (location.pathname.match(/\/c\/([a-z0-9]{6,16})/) || [])[1] || new URLSearchParams(location.search).get("c");
+  if (!id || !window.POKOLLECTOR) return empty("No binder here", "Check the link and try again.");
+  fetch(window.POKOLLECTOR.supabaseURL.replace(/\/$/, "") + "/functions/v1/" + (window.POKOLLECTOR.shareFunction || "share") + "?id=" + id)
+    .then(function (r) { if (r.status === 404) throw "gone"; if (!r.ok) throw "error"; return r.json(); })
+    .then(start)
+    .catch(function (e) {
+      if (e === "gone") empty("This binder isn’t shared anymore", "Ask its owner for a new link.");
+      else empty("Couldn’t open this binder", "Check your connection and try again.");
+    });
+
+  function empty(title, text) { app.innerHTML = ""; app.appendChild(el("div", { class: "empty" }, [el("h1", { text: title }), el("p", { text: text })])); }
+
+  function start(payload) {
+    data = payload;
+    document.title = possessive(data.owner.name) + " " + (data.kind === "wishlist" ? "wishlist" : "binders") + " · Pokollector";
+    var bySet = {};
+    data.cards.forEach(function (c) {
+      var s = bySet[c.setID] || (bySet[c.setID] = { id: c.setID, name: c.setName, series: c.series, cards: [], owned: {}, full: null, logo: null });
+      s.cards.push(c); s.owned[num(c.number)] = c;
+    });
+    sets = Object.keys(bySet).map(function (k) { return bySet[k]; });
+    sets.forEach(function (s) { s.order = s.cards.length; });
+    // Each binder its own colour: by shelf order, so no two neighbours match.
+    sets.sort(function (a, b) { return b.order - a.order; }).forEach(function (s, i) { s.grad = GRADS[(hash(data.owner.name) + i) % GRADS.length]; });
+    render();
+    if (data.kind !== "wishlist") sets.forEach(loadSet);
+  }
+
+  /** The whole set from TCGdex: every card's slot, its logo, and the total. */
+  function loadSet(s) {
+    fetch("https://api.tcgdex.net/v2/en/sets/" + encodeURIComponent(s.id))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (t) {
+        if (!t || !t.cards) return;
+        s.full = t.cards.map(function (c) { return { number: num(c.localId), name: c.name, image: c.image ? c.image + "/low.webp" : null }; });
+        s.logo = t.logo ? t.logo + ".png" : null;
+        if (!book) render(); else if (book.set === s) renderBook();
+      })
+      .catch(function () {});
+  }
+
+  function progress(s) {
+    var owned = Object.keys(s.owned).length;
+    var total = s.full ? s.full.length : null;
+    if (total) owned = s.full.filter(function (c) { return s.owned[c.number]; }).length;
+    return { owned: owned, total: total, pct: total ? Math.round(owned / total * 100) : null };
+  }
+
+  // ---------- Shelf ----------
+  function header() {
+    var cards = data.cardCount, meta = [];
+    if (data.kind === "wishlist") meta.push(plural(cards, "card") + " wanted");
+    else { meta.push(plural(data.setCount, "set")); if (data.showCopies) meta.push(plural(cards, "card")); }
+    if (data.showPrices && data.value) meta.push(usd(data.value));
+    meta.push(ago(data.updatedAt));
+    var avatar = el("span", { class: "avatar" }, [el("img", { alt: "", src: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/" + (data.owner.avatarDex || 25) + ".png" })]);
+    var title = possessive(data.owner.name) + " " + (data.kind === "wishlist" ? "wishlist" : data.kind === "sets" && sets.length === 1 ? "binder" : "binders");
+    return el("div", { class: "top" }, [avatar, el("div", { style: "flex:1;min-width:0" }, [el("div", { class: "title", text: title }), el("div", { class: "meta", text: meta.join(" · ") })])]);
+  }
+
+  function render() {
+    var y = window.scrollY;
+    app.innerHTML = "";
+    app.appendChild(header());
+    if (data.kind === "wishlist") return renderWishlist();
+
+    var input = el("input", { type: "search", placeholder: "Search sets", "aria-label": "Search sets", value: query,
+      oninput: function (e) { query = e.target.value; renderShelf(); } });
+    var search = el("label", { class: "search" }, [icon("M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14m9 16-3.5-3.5"), input]);
+    var series = {};
+    sets.forEach(function (s) { if (s.series) series[s.series] = (series[s.series] || 0) + 1; });
+    var top = Object.keys(series).sort(function (a, b) { return series[b] - series[a]; }).slice(0, 4);
+    var chips = el("div", { class: "chips", role: "group", "aria-label": "Filter" });
+    [["all", "All " + sets.length]].concat(top.map(function (n) { return [n, n]; })).concat([["complete", "Complete"]]).forEach(function (c) {
+      chips.appendChild(el("button", { class: "chip", type: "button", "aria-pressed": String(filter === c[0]), text: c[1],
+        onclick: function () { filter = c[0]; render(); } }));
+    });
+    if (sets.length > 1) { app.appendChild(search); app.appendChild(chips); }
+    app.appendChild(el("div", { id: "shelf" }));
+    renderShelf();
+    window.scrollTo(0, y);
+  }
+
+  function renderShelf() {
+    var host = document.getElementById("shelf"); host.innerHTML = "";
+    var q = query.trim().toLowerCase();
+    var list = sets.filter(function (s) {
+      if (q && s.name.toLowerCase().indexOf(q) < 0) return false;
+      if (filter === "complete") return progress(s).pct === 100;
+      if (filter !== "all") return s.series === filter;
+      return true;
+    }).sort(function (a, b) { return b.order - a.order; });
+    var shelf = el("div", { class: "shelf" });
+    list.forEach(function (s) {
+      var p = progress(s), g = grad(s);
+      var logo = s.logo ? el("img", { src: s.logo, alt: "" }) : el("b", { text: s.name });
+      shelf.appendChild(el("button", { class: "cover", type: "button", "aria-label": "Open " + s.name + " binder", style: "background:" + radial(g),
+        onclick: function () { openBook(s); } }, [
+        el("span", { class: "spine" }), el("span", { class: "logo" }, [logo]),
+        el("span", { class: "foot" }, [el("span", { class: "name", text: s.name }),
+          el("span", { class: "bar" }, [el("span", {}, [el("i", { style: "width:" + (p.pct || 0) + "%" })]),
+            el("span", { text: p.pct == null ? p.owned + "" : p.pct + "%" })])])
+      ]));
+    });
+    host.appendChild(shelf);
+    if (!list.length) host.appendChild(el("div", { class: "note", text: "No sets match." }));
+  }
+
+  function renderWishlist() {
+    var grid = el("div", { class: "grid" });
+    data.cards.forEach(function (c) {
+      grid.appendChild(el("div", {}, [
+        el("div", { class: "slot" }, [c.image ? el("img", { src: c.image, alt: c.name + " #" + c.number, loading: "lazy" }) : null]),
+        el("div", { class: "caption", text: c.name }), el("div", { class: "caption", style: "opacity:.55;margin-top:0", text: c.setName })
+      ]));
+    });
+    app.appendChild(grid);
+  }
+
+  // ---------- Book ----------
+  function openBook(s) { book = { set: s, page: 0 }; renderBook(); }
+  function closeBook() { book = null; var v = document.getElementById("book"); if (v) v.remove(); document.body.style.overflow = ""; render(); }
+
+  function slots(s) {
+    if (s.full) return s.full.map(function (c) { return s.owned[c.number] ? { own: s.owned[c.number], fallback: c.image } : { miss: c }; });
+    return s.cards.slice().sort(function (a, b) { return parseInt(a.number, 10) - parseInt(b.number, 10); }).map(function (c) { return { own: c }; });
+  }
+
+  function renderBook() {
+    var s = book.set, g = grad(s), list = slots(s), pages = Math.max(1, Math.ceil(list.length / PER_PAGE)), leaves = pages + 1;
+    book.leaves = leaves;
+    var old = document.getElementById("book"); if (old) old.remove();
+    document.body.style.overflow = "hidden";
+    var w = Math.min(372, window.innerWidth - 68), h = Math.round(w * 560 / 372);
+    var view = el("div", { class: "book-view", id: "book", style: "background:linear-gradient(180deg," + g[2] + ",#0E121C)" });
+    var hero = s.cards.filter(function (c) { return c.image; })[0];
+    if (hero) view.appendChild(el("img", { class: "glow", src: hero.image, alt: "", "aria-hidden": "true" }));
+    var label = el("span", { class: "pl" });
+    view.appendChild(el("div", { class: "book-top" }, [
+      el("button", { class: "back", type: "button", onclick: closeBook }, [icon("m15 18-6-6 6-6"), "Binders"]),
+      el("div", { class: "bt", text: s.name }), label]));
+
+    var stage = el("div", { class: "stage", style: "width:" + w + "px;height:" + h + "px" });
+    stage.appendChild(el("div", { "aria-hidden": "true", style: "position:absolute;inset:0;border-radius:6px 16px 16px 6px;box-shadow:0 14px 28px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.18)" }));
+    var leafEls = [];
+    for (var li = 0; li < leaves; li++) {
+      var front = el("div", { class: "face" }, [li === 0 ? coverFace(s, g, pages) : pageFace(s, g, list, li - 1, pages), el("span", { class: "sheen" }), el("span", { class: "shade" })]);
+      var back = el("div", { class: "face backside", style: "background:linear-gradient(160deg," + g[1] + "," + g[2] + ")" });
+      var leaf = el("div", { class: "leaf" }, [front, back]);
+      leafEls.push(leaf); stage.appendChild(leaf);
+    }
+    view.appendChild(stage);
+    view.appendChild(el("button", { class: "tap", type: "button", "aria-label": "Previous page", style: "left:0;width:35%", onclick: function () { turn(-1); } }));
+    view.appendChild(el("button", { class: "tap", type: "button", "aria-label": "Next page", style: "right:0;width:55%", onclick: function () { turn(1); } }));
+
+    var prev = el("button", { class: "round", type: "button", "aria-label": "Previous page", onclick: function () { turn(-1); } }, [icon("m15 18-6-6 6-6")]);
+    var next = el("button", { class: "round", type: "button", "aria-label": "Next page", onclick: function () { turn(1); } }, [icon("m9 18 6-6-6-6")]);
+    var thumbs = el("div", { class: "thumbs" });
+    if (sets.length > 1) sets.forEach(function (t) {
+      thumbs.appendChild(el("button", { class: "thumb", type: "button", "aria-label": t.name,
+        style: "background:" + radial(grad(t)) + ";outline:" + (t === s ? "2px solid #fff" : "0"),
+        onclick: function () { if (t !== s) openBook(t); } }, [t.logo ? el("img", { src: t.logo, alt: "" }) : el("b", { text: t.name })]));
+    });
+    var strip = el("div", { class: "strip", style: "position:relative" }, [prev, thumbs, next]);
+    view.appendChild(strip);
+    document.body.appendChild(view);
+    // Taps go to the stage area only.
+    var rect = stage.getBoundingClientRect();
+    view.querySelectorAll(".tap").forEach(function (b) { b.style.top = rect.top + "px"; b.style.height = h + "px"; b.style.bottom = "auto"; });
+    var active = thumbs.querySelector('[style*="solid"]'); if (active) active.scrollIntoView({ inline: "center", block: "nearest" });
+
+    function update() {
+      leafEls.forEach(function (leaf, i) {
+        var turned = i < book.page;
+        leaf.style.transform = turned ? "rotateY(-178deg)" : "rotateY(0deg)";
+        leaf.style.zIndex = turned ? 200 + i : leaves - i + 100;
+        leaf.querySelector(".shade").style.opacity = turned ? 1 : 0;
+        // Load card pictures only near the open page.
+        if (Math.abs(i - book.page) <= 1) leaf.querySelectorAll("img[data-src]").forEach(function (im) { im.src = im.dataset.src; im.removeAttribute("data-src"); });
+      });
+      label.textContent = book.page === 0 ? "Cover" : "Page " + book.page + " of " + pages;
+      prev.disabled = book.page === 0; next.disabled = book.page >= leaves - 1;
+    }
+    book.update = update;
+    update();
+  }
+
+  function turn(d) {
+    if (!book) return;
+    var p = book.page + d;
+    if (p < 0 || p > book.leaves - 1) return;
+    book.page = p; book.update();
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (!book) return;
+    if (e.key === "ArrowRight") turn(1); else if (e.key === "ArrowLeft") turn(-1); else if (e.key === "Escape") closeBook();
+  });
+  var touchX = null;
+  document.addEventListener("touchstart", function (e) { if (book) touchX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (!book || touchX == null) return;
+    var dx = e.changedTouches[0].clientX - touchX; touchX = null;
+    if (Math.abs(dx) > 50) turn(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  function coverFace(s, g, pages) {
+    var p = progress(s);
+    var ring = null;
+    if (p.pct != null) {
+      var c = 2 * Math.PI * 30, svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("width", "76"); svg.setAttribute("height", "76"); svg.setAttribute("viewBox", "0 0 76 76"); svg.setAttribute("aria-hidden", "true");
+      svg.innerHTML = '<circle cx="38" cy="38" r="30" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="7"/>' +
+        '<circle cx="38" cy="38" r="30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (c * p.pct / 100).toFixed(1) + ' 999" transform="rotate(-90 38 38)"/>' +
+        '<text x="38" y="43" text-anchor="middle" font-size="16" font-weight="800" fill="#fff" font-family="-apple-system, system-ui">' + p.pct + '%</text>';
+      ring = el("div", { class: "pr" }, [svg, el("div", {}, [el("div", { style: "font-size:18px;font-weight:800", text: p.owned + " of " + p.total }),
+        el("div", { style: "font-size:12px;opacity:.8", text: p.total - p.owned === 0 ? "Complete" : (p.total - p.owned) + " to go" })])]);
+    }
+    return el("div", { class: "cv", style: "background:radial-gradient(ellipse 80% 60% at 50% 35%, " + g[0] + ", " + g[1] + " 55%, " + g[2] + ")" }, [
+      el("div", { class: "dash" }), el("div", { class: "spine" }),
+      el("div", { class: "lg" }, [s.logo ? el("img", { src: s.logo, alt: s.name }) : null]),
+      el("div", { class: "nm" }, [el("div", { text: s.name }), el("div", { text: possessive(data.owner.name) + " binder · " + plural(pages, "page") })]),
+      ring, el("div", { class: "open", text: "Tap to open ›" })]);
+  }
+
+  function pageFace(s, g, list, index, pages) {
+    var grid = el("div", { class: "grid" });
+    list.slice(index * PER_PAGE, index * PER_PAGE + PER_PAGE).forEach(function (slot) {
+      if (slot.miss) {
+        grid.appendChild(el("div", { class: "missing", "aria-label": "Missing #" + slot.miss.number + " " + slot.miss.name },
+          [el("b", { text: "#" + slot.miss.number.padStart(3, "0") }), el("span", { text: slot.miss.name })]));
+      } else {
+        var c = slot.own, src = c.image || slot.fallback;
+        var label = c.name + " #" + c.number + (c.condition ? " · " + c.condition : "") + (c.price != null ? " · " + usd(c.price) : "");
+        grid.appendChild(el("div", { class: "slot", title: label }, [
+          src ? el("img", { "data-src": src, alt: label }) : el("div", { style: "aspect-ratio:63/88" }),
+          c.quantity > 1 ? el("span", { class: "qty", text: "×" + c.quantity }) : null]));
+      }
+    });
+    return el("div", { class: "page", style: "background:linear-gradient(165deg," + g[0] + "," + g[1] + " 50%," + g[2] + ")" },
+      [grid, el("div", { class: "foot" }, [el("span", { text: s.name }), el("span", { text: (index + 1) + " / " + pages })])]);
+  }
+
+  window.addEventListener("resize", function () { if (book) renderBook(); });
+})();
+</script>
+</body>
+</html>
