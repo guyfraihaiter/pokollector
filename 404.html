@@ -35,6 +35,11 @@ button:active{transform:scale(.97);filter:brightness(.94);transition:transform .
 .cover .logo{position:absolute;left:14px;right:10px;top:34px;height:70px;display:flex;align-items:center;justify-content:center}
 .cover .logo img{max-width:100%;max-height:70px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
 .cover .logo b{font-size:20px;text-align:center}
+.cover .logo.art{top:18px;height:120px}
+.cover .logo.art img{max-height:120px}
+.cover .count{display:block;font-size:12px;opacity:.8;margin-top:4px}
+.cv .lg.art{top:12%}
+.cv .lg.art img{max-height:150px;max-width:80%}
 .cover .foot{position:absolute;left:18px;right:12px;bottom:16px}
 .cover .name{display:block;font-size:14px;font-weight:700;line-height:1.2}
 .bar{display:flex;align-items:center;gap:6px;margin-top:6px}
@@ -151,8 +156,18 @@ button:active{transform:scale(.97);filter:brightness(.94);transition:transform .
 
   function start(payload) {
     data = payload;
-    document.title = possessive(data.owner.name) + " " + (data.kind === "wishlist" ? "wishlist" : "binders") + " · Pokollector";
+    document.title = possessive(data.owner.name) + " " + (data.kind === "wishlist" ? "wishlist" : data.kind === "pokemon" ? "Pokémon binders" : "binders") + " · Pokollector";
     var bySet = {};
+    // A Pokémon link: one binder per Pokémon, its artwork on the cover.
+    if (data.kind === "pokemon") {
+      (data.pokemon || []).forEach(function (p, i) {
+        bySet["p" + p.dex] = { id: "p" + p.dex, name: p.name, series: "", cards: [], owned: {}, full: null, logo: p.image, pokemon: true, dexOrder: i };
+      });
+      data.cards.forEach(function (c) { var s = bySet["p" + c.dex]; if (s) { s.cards.push(c); s.owned[c.setID + "/" + num(c.number)] = c; } });
+      sets = Object.keys(bySet).map(function (k) { return bySet[k]; }).filter(function (s) { return s.cards.length; });
+      sets.forEach(function (s, i) { s.order = -s.dexOrder; s.grad = GRADS[(hash(data.owner.name) + i) % GRADS.length]; });
+      return render();
+    }
     data.cards.forEach(function (c) {
       var s = bySet[c.setID] || (bySet[c.setID] = { id: c.setID, name: c.setName, series: c.series, cards: [], owned: {}, full: null, logo: (data.logos && data.logos[c.setID]) || null });
       s.cards.push(c); s.owned[num(c.number)] = c;
@@ -194,7 +209,8 @@ button:active{transform:scale(.97);filter:brightness(.94);transition:transform .
     if (data.showPrices && data.value) meta.push(usd(data.value));
     meta.push(ago(data.updatedAt));
     var avatar = el("span", { class: "avatar" }, [el("img", { alt: "", src: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/" + (data.owner.avatarDex || 25) + ".png" })]);
-    var title = possessive(data.owner.name) + " " + (data.kind === "wishlist" ? "wishlist" : data.kind === "sets" && sets.length === 1 ? "binder" : "binders");
+    if (data.kind === "pokemon") meta[0] = plural(sets.length, "Pokémon").replace(/Pokémons$/, "Pokémon");
+    var title = possessive(data.owner.name) + " " + (data.kind === "wishlist" ? "wishlist" : data.kind === "pokemon" ? (sets.length === 1 ? sets[0].name + " binder" : "Pokémon binders") : data.kind === "sets" && sets.length === 1 ? "binder" : "binders");
     return el("div", { class: "top" }, [avatar, el("div", { style: "flex:1;min-width:0" }, [el("div", { class: "title", text: title }), el("div", { class: "meta", text: meta.join(" · ") })])]);
   }
 
@@ -204,7 +220,8 @@ button:active{transform:scale(.97);filter:brightness(.94);transition:transform .
     app.appendChild(header());
     if (data.kind === "wishlist") return renderWishlist();
 
-    var input = el("input", { type: "search", placeholder: "Search sets", "aria-label": "Search sets", value: query,
+    var mons = data.kind === "pokemon";
+    var input = el("input", { type: "search", placeholder: mons ? "Search Pokémon" : "Search sets", "aria-label": mons ? "Search Pokémon" : "Search sets", value: query,
       oninput: function (e) { query = e.target.value; renderShelf(); } });
     var search = el("label", { class: "search" }, [icon("M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14m9 16-3.5-3.5"), input]);
     var series = {};
@@ -215,7 +232,7 @@ button:active{transform:scale(.97);filter:brightness(.94);transition:transform .
       chips.appendChild(el("button", { class: "chip", type: "button", "aria-pressed": String(filter === c[0]), text: c[1],
         onclick: function () { filter = c[0]; render(); } }));
     });
-    if (sets.length > 1) { app.appendChild(search); app.appendChild(chips); }
+    if (sets.length > 1) { app.appendChild(search); if (!mons) app.appendChild(chips); }
     app.appendChild(el("div", { id: "shelf" }));
     renderShelf();
     window.scrollTo(0, y);
@@ -234,16 +251,19 @@ button:active{transform:scale(.97);filter:brightness(.94);transition:transform .
     list.forEach(function (s) {
       var p = progress(s), g = grad(s);
       var logo = s.logo ? el("img", { src: s.logo, alt: "" }) : el("b", { text: s.name });
+      var foot = s.pokemon
+        ? [el("span", { class: "name", text: s.name }), el("span", { class: "count", text: plural(s.cards.length, "card") })]
+        : [el("span", { class: "name", text: s.name }),
+          el("span", { class: "bar" }, [el("span", {}, [el("i", { style: "width:" + (p.pct || 0) + "%" })]),
+            el("span", { text: p.pct == null ? p.owned + "" : p.pct + "%" })])];
       shelf.appendChild(el("button", { class: "cover", type: "button", "aria-label": "Open " + s.name + " binder", style: "background:" + radial(g),
         onclick: function () { openBook(s); } }, [
-        el("span", { class: "spine" }), el("span", { class: "logo" }, [logo]),
-        el("span", { class: "foot" }, [el("span", { class: "name", text: s.name }),
-          el("span", { class: "bar" }, [el("span", {}, [el("i", { style: "width:" + (p.pct || 0) + "%" })]),
-            el("span", { text: p.pct == null ? p.owned + "" : p.pct + "%" })])])
+        el("span", { class: "spine" }), el("span", { class: s.pokemon ? "logo art" : "logo" }, [logo]),
+        el("span", { class: "foot" }, foot)
       ]));
     });
     host.appendChild(shelf);
-    if (!list.length) host.appendChild(el("div", { class: "note", text: "No sets match." }));
+    if (!list.length) host.appendChild(el("div", { class: "note", text: data.kind === "pokemon" ? "No Pokémon match." : "No sets match." }));
   }
 
   function renderWishlist() {
@@ -262,6 +282,10 @@ button:active{transform:scale(.97);filter:brightness(.94);transition:transform .
   function closeBook() { book = null; var v = document.getElementById("book"); if (v) v.remove(); document.body.style.overflow = ""; render(); }
 
   function slots(s) {
+    // A Pokémon's binder: its cards by set, then number.
+    if (s.pokemon) return s.cards.slice().sort(function (a, b) {
+      return a.setName === b.setName ? parseInt(a.number, 10) - parseInt(b.number, 10) : (a.setName < b.setName ? -1 : 1);
+    }).map(function (c) { return { own: c }; });
     if (s.full) return s.full.map(function (c) { return s.owned[c.number] ? { own: s.owned[c.number], fallback: c.image } : { miss: c }; });
     return s.cards.slice().sort(function (a, b) { return parseInt(a.number, 10) - parseInt(b.number, 10); }).map(function (c) { return { own: c }; });
   }
@@ -358,7 +382,7 @@ button:active{transform:scale(.97);filter:brightness(.94);transition:transform .
     }
     return el("div", { class: "cv", style: "background:radial-gradient(ellipse 80% 60% at 50% 35%, " + g[0] + ", " + g[1] + " 55%, " + g[2] + ")" }, [
       el("div", { class: "dash" }), el("div", { class: "spine" }),
-      el("div", { class: "lg" }, [s.logo ? el("img", { src: s.logo, alt: s.name }) : null]),
+      el("div", { class: s.pokemon ? "lg art" : "lg" }, [s.logo ? el("img", { src: s.logo, alt: s.name }) : null]),
       el("div", { class: "nm" }, [el("div", { text: s.name }), el("div", { text: possessive(data.owner.name) + " binder · " + plural(pages, "page") })]),
       ring, el("div", { class: "open", text: "Tap to open ›" })]);
   }
