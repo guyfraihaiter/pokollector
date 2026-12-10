@@ -154,7 +154,7 @@ button:active{transform:scale(.97);filter:brightness(.94);transition:transform .
     document.title = possessive(data.owner.name) + " " + (data.kind === "wishlist" ? "wishlist" : "binders") + " · Pokollector";
     var bySet = {};
     data.cards.forEach(function (c) {
-      var s = bySet[c.setID] || (bySet[c.setID] = { id: c.setID, name: c.setName, series: c.series, cards: [], owned: {}, full: null, logo: null });
+      var s = bySet[c.setID] || (bySet[c.setID] = { id: c.setID, name: c.setName, series: c.series, cards: [], owned: {}, full: null, logo: (data.logos && data.logos[c.setID]) || null });
       s.cards.push(c); s.owned[num(c.number)] = c;
     });
     sets = Object.keys(bySet).map(function (k) { return bySet[k]; });
@@ -172,7 +172,8 @@ button:active{transform:scale(.97);filter:brightness(.94);transition:transform .
       .then(function (t) {
         if (!t || !t.cards) return;
         s.full = t.cards.map(function (c) { return { number: num(c.localId), name: c.name, image: c.image ? c.image + "/low.webp" : null }; });
-        s.logo = t.logo ? t.logo + ".png" : null;
+        // The app's logo wins: TCGdex has none for some sets (30th Celebration…).
+        if (!s.logo) s.logo = t.logo ? t.logo + ".png" : null;
         if (!book) render(); else if (book.set === s) renderBook();
       })
       .catch(function () {});
