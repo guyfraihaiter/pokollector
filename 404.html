@@ -142,15 +142,17 @@ button:active{transform:scale(.97);filter:brightness(.94);transition:transform .
   function possessive(name) { return name + (/s$/i.test(name) ? "’" : "’s"); }
 
   // ---------- Collect together: an invite opens the app ----------
+  // ---------- A group's invite: the same, for Groups. It says nothing about the group itself. ----------
+  var groupInvite = (location.pathname.match(/\/groups\/([0-9a-f]{24})/) || [])[1];
   var invite = (location.pathname.match(/\/together\/([0-9a-f]{24})/) || [])[1];
-  if (invite) {
-    var deep = "pokollector://together/" + invite;
-    document.title = "Collect together · Pokollector";
+  if (invite || groupInvite) {
+    var deep = "pokollector://" + (groupInvite ? "groups/" + groupInvite : "together/" + invite);
+    document.title = (groupInvite ? "Group invite" : "Collect together") + " · Pokollector";
     var promo = document.querySelector(".promo"); if (promo) promo.remove();
     app.innerHTML = "";
     app.appendChild(el("div", { class: "empty" }, [
-      el("h1", { text: "You’re invited to collect together" }),
-      el("p", { text: "Open this link on the iPhone with Pokollector, then tap Join. You’ll share one collection." }),
+      el("h1", { text: groupInvite ? "You’re invited to a group" : "You’re invited to collect together" }),
+      el("p", { text: groupInvite ? "Open this link on the iPhone with Pokollector to see the group and join." : "Open this link on the iPhone with Pokollector, then tap Join. You’ll share one collection." }),
       el("a", { href: deep, style: "display:inline-flex;align-items:center;justify-content:center;margin-top:24px;height:50px;padding:0 28px;border-radius:25px;background:#2A75BB;color:#fff;font-weight:700;font-size:16px;text-decoration:none", text: "Open in Pokollector" })
     ]));
     setTimeout(function () { location.href = deep; }, 300);
